@@ -1,14 +1,14 @@
-# Copyright (C) 2025 Rek.ai
+# Copyright (C) 2026 Rek.ai
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Rek.ai 1.9.11\n"
+"Project-Id-Version: Rek.ai 1.10.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/rekai-wordpress\n"
-"POT-Creation-Date: 2025-09-30 08:44:21+00:00\n"
+"POT-Creation-Date: 2026-01-29 10:11:41+00:00\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"PO-Revision-Date: 2025-MO-DA HO:MI+ZONE\n"
+"PO-Revision-Date: 2026-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: en\n"
@@ -24,193 +24,209 @@ msgstr ""
 "X-Textdomain-Support: yes\n"
 "X-Generator: grunt-wp-i18n 1.0.4\n"
 
-#: classes/options/class-optionspage.php:260
+#: classes/options/class-optionspage.php:261
 msgid "10"
 msgstr ""
 
-#: classes/options/class-optionspage.php:116
+#: classes/options/class-optionspage.php:117
 msgid "Settings"
 msgstr ""
 
-#: classes/options/class-optionspage.php:131
+#: classes/options/class-optionspage.php:132
 msgid "General settings required for Rek.ai integration."
 msgstr ""
 
-#: classes/options/class-optionspage.php:140
+#: classes/options/class-optionspage.php:141
 msgid "Settings for autocomplete."
 msgstr ""
 
-#: classes/options/class-optionspage.php:149
+#: classes/options/class-optionspage.php:150
 msgid "Settings autocomplete selector."
 msgstr ""
 
-#: classes/options/class-optionspage.php:158
+#: classes/options/class-optionspage.php:159
 msgid "Advanced settings for Rek.ai."
 msgstr ""
 
-#: classes/options/class-optionspage.php:171
+#: classes/options/class-optionspage.php:172
 msgid "Enable Rek.ai"
 msgstr ""
 
-#: classes/options/class-optionspage.php:172
+#: classes/options/class-optionspage.php:173
 msgid ""
 "Should the Rek.ai scripts be loaded? With this disabled no Rek.ai functions "
 "work."
 msgstr ""
 
-#: classes/options/class-optionspage.php:187
+#: classes/options/class-optionspage.php:188
 msgid "https://static.rekai.se/XXXXXXXX.js"
 msgstr ""
 
-#: classes/options/class-optionspage.php:190
+#: classes/options/class-optionspage.php:191
 msgid "The embed code can be found in your dashboard,"
 msgstr ""
 
-#: classes/options/class-optionspage.php:191
-#: classes/options/class-optionspage.php:329
-#: classes/options/class-optionspage.php:349
+#: classes/options/class-optionspage.php:192
+#: classes/options/class-optionspage.php:330
+#: classes/options/class-optionspage.php:350
+#: classes/options/class-optionspage.php:370
 msgid "please refer to this document for more information."
 msgstr ""
 
-#: classes/options/class-optionspage.php:192
+#: classes/options/class-optionspage.php:193
 msgid "https://docs.rek.ai/dashboard-guide#embed-code"
 msgstr ""
 
-#: classes/options/class-optionspage.php:209
+#: classes/options/class-optionspage.php:210
 msgid "Disabled"
 msgstr ""
 
-#: classes/options/class-optionspage.php:210
+#: classes/options/class-optionspage.php:211
 msgid "Enabled with selector"
 msgstr ""
 
-#: classes/options/class-optionspage.php:211
+#: classes/options/class-optionspage.php:212
 msgid "Enabled with custom script"
 msgstr ""
 
-#: classes/options/class-optionspage.php:213
+#: classes/options/class-optionspage.php:214
 msgid "Should the plugin load the autocomplete script"
 msgstr ""
 
-#: classes/options/class-optionspage.php:228
+#: classes/options/class-optionspage.php:229
 msgid "#search-input"
 msgstr ""
 
-#: classes/options/class-optionspage.php:229
+#: classes/options/class-optionspage.php:230
 msgid "Enter the HTML selector for the field you want to enable autocomplete for."
 msgstr ""
 
-#: classes/options/class-optionspage.php:244
-#: classes/options/class-optionspage.php:525
+#: classes/options/class-optionspage.php:245
+#: classes/options/class-optionspage.php:546
 msgid "Use current language"
 msgstr ""
 
-#: classes/options/class-optionspage.php:245
+#: classes/options/class-optionspage.php:246
 msgid "Use the current language for the autocomplete."
 msgstr ""
 
-#: classes/options/class-optionspage.php:261
+#: classes/options/class-optionspage.php:262
 msgid "Number of results to show in the autocomplete dropdown."
 msgstr ""
 
-#: classes/options/class-optionspage.php:278
+#: classes/options/class-optionspage.php:279
 msgid "Navigate on click"
 msgstr ""
 
-#: classes/options/class-optionspage.php:279
+#: classes/options/class-optionspage.php:280
 msgid "Navigate to the selected item when clicking on it."
 msgstr ""
 
-#: classes/options/class-optionspage.php:294
-#: classes/options/class-optionspage.php:569
+#: classes/options/class-optionspage.php:295
+#: classes/options/class-optionspage.php:590
 msgid "Test Mode"
 msgstr ""
 
-#: classes/options/class-optionspage.php:295
+#: classes/options/class-optionspage.php:296
 msgid "Enables test mode. This will not send any data to Rek.ai."
 msgstr ""
 
-#: classes/options/class-optionspage.php:310
-#: classes/options/class-optionspage.php:582
+#: classes/options/class-optionspage.php:311
+#: classes/options/class-optionspage.php:603
 msgid "Use Mock Data"
 msgstr ""
 
-#: classes/options/class-optionspage.php:311
+#: classes/options/class-optionspage.php:312
 msgid "Use mock data instead of getting real data from Rek.ai."
 msgstr ""
 
-#: classes/options/class-optionspage.php:326
-#: classes/options/class-optionspage.php:595
+#: classes/options/class-optionspage.php:327
+#: classes/options/class-optionspage.php:616
 msgid "Project ID"
 msgstr ""
 
-#: classes/options/class-optionspage.php:328
+#: classes/options/class-optionspage.php:329
 msgid "The project ID can be found in your dashboard, "
 msgstr ""
 
-#: classes/options/class-optionspage.php:330
-#: classes/options/class-optionspage.php:350
+#: classes/options/class-optionspage.php:331
+#: classes/options/class-optionspage.php:351
 msgid ""
 "https://docs.rek.ai/getting-started/installation#how-do-i-know-which-"
 "project-id-and-secret-key-my-project-has"
 msgstr ""
 
-#: classes/options/class-optionspage.php:346
-#: classes/options/class-optionspage.php:607
+#: classes/options/class-optionspage.php:347
+#: classes/options/class-optionspage.php:628
 msgid "Secret Key"
 msgstr ""
 
-#: classes/options/class-optionspage.php:348
+#: classes/options/class-optionspage.php:349
 msgid "The secret key can be found in your dashboard, "
 msgstr ""
 
-#: classes/options/class-optionspage.php:377
+#: classes/options/class-optionspage.php:367
+#: classes/options/class-optionspage.php:640
+msgid "Consent Mode"
+msgstr ""
+
+#: classes/options/class-optionspage.php:369
+msgid "Allows fine-grained control over data collection, "
+msgstr ""
+
+#: classes/options/class-optionspage.php:371
+msgid ""
+"https://docs.rek.ai/advanced/advanceddatacollection#block-usage-of-local-"
+"storage-and-session-storage"
+msgstr ""
+
+#: classes/options/class-optionspage.php:398
 msgid "You do not have sufficient permissions to access this page."
 msgstr ""
 
-#: classes/options/class-optionspage.php:389
-#: classes/options/class-optionspage.php:418
+#: classes/options/class-optionspage.php:410
+#: classes/options/class-optionspage.php:439
 msgid "General"
 msgstr ""
 
-#: classes/options/class-optionspage.php:393
-#: classes/options/class-optionspage.php:561
+#: classes/options/class-optionspage.php:414
+#: classes/options/class-optionspage.php:582
 msgid "Advanced"
 msgstr ""
 
-#: classes/options/class-optionspage.php:397
+#: classes/options/class-optionspage.php:418
 msgid "Documentation"
 msgstr ""
 
-#: classes/options/class-optionspage.php:427
+#: classes/options/class-optionspage.php:448
 msgid "Load Scripts"
 msgstr ""
 
-#: classes/options/class-optionspage.php:441
+#: classes/options/class-optionspage.php:462
 msgid "Embed Code"
 msgstr ""
 
-#: classes/options/class-optionspage.php:463
+#: classes/options/class-optionspage.php:484
 msgid "Autocomplete"
 msgstr ""
 
-#: classes/options/class-optionspage.php:471
+#: classes/options/class-optionspage.php:492
 msgid "Autocomplete mode"
 msgstr ""
 
-#: classes/options/class-optionspage.php:492
+#: classes/options/class-optionspage.php:513
 msgid "Autocomplete Settings"
 msgstr ""
 
-#: classes/options/class-optionspage.php:500
+#: classes/options/class-optionspage.php:521
 msgid "Autocomplete selector"
 msgstr ""
 
-#: classes/options/class-optionspage.php:512
+#: classes/options/class-optionspage.php:533
 msgid "Open on click"
 msgstr ""
 
-#: classes/options/class-optionspage.php:538
+#: classes/options/class-optionspage.php:559
 msgid "Number of results"
 msgstr ""
 
