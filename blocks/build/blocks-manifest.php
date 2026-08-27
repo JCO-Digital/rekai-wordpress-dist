@@ -143,6 +143,15 @@ return array(
 			'extraAttributes' => array(
 				'type' => 'string',
 				'default' => ''
+			),
+			'qnaRenderMode' => array(
+				'type' => 'string',
+				'default' => 'default',
+				'enum' => array(
+					'default',
+					'server',
+					'client'
+				)
 			)
 		),
 		'textdomain' => 'rekai',

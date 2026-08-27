@@ -3,7 +3,7 @@
  * Plugin Name: Rek.ai
  * Plugin URI: https://docs.rek.ai/integration-modules/wordpress
  * Description: Rek.ai integration for WordPress
- * Version: 1.10.1
+ * Version: 1.11.0
  * Author: Rek.ai
  * Author URI: https://rek.ai
  * Domain Path: /languages
@@ -48,6 +48,9 @@ require_once __DIR__ . '/includes/blocks.php';
 
 // Block specific functions.
 require_once __DIR__ . '/includes/attribute-helpers.php';
+
+// Server-side rendering for Q&A.
+require_once __DIR__ . '/includes/ssr.php';
 
 // REST API.
 require_once __DIR__ . '/includes/rest-api.php';
