@@ -11,10 +11,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use Rekai\Scripts\RekaiMain;
+
 /**
  * Default base URL for the Rek.ai predict API, used when no embed code is configured.
  */
-const REKAI_PREDICT_DEFAULT_URL = 'https://predict.rekai.se';
+const REKAI_PREDICT_DEFAULT_URL = 'https://predict.rekai.eu';
 
 /**
  * Resolves the effective Q&A render mode from a block/shortcode-level override and the
@@ -134,23 +136,22 @@ function fetch_qna_predictions( int $post_id, array $attributes ): ?array {
 		return null;
 	}
 
-	// Including rekai_use_mock_data in the key (rather than just $attributes) means flipping
-	// that setting busts the cache immediately instead of waiting out the TTL - it's read
-	// again, unhashed, in handle_testing_mode() on a cache miss to build the actual request.
-	// The "mock=0"/"mock=1" marker is deliberately non-empty in both states: appending the
-	// raw option value directly would make the "off" key identical to a plain md5($attributes)
-	// hash (an empty string appended is a no-op), colliding with - and resurrecting - stale
-	// cache entries from before this per-setting key existed at all.
-	$mock_marker = 'mock=' . ( '1' === get_option( 'rekai_use_mock_data' ) ? '1' : '0' );
-	$cache_key   = 'rekai_qna_ssr_' . $post_id . '_' . md5( wp_json_encode( $attributes ) . $mock_marker );
-	$cached      = get_transient( $cache_key );
+	$args     = build_predict_query_args( $attributes, $post_id );
+	$base_url = get_predict_base_url() . '/predict';
+
+	// Key the cache on the request itself (without the secret), so anything that changes the
+	// request fetches fresh data instead of waiting out the TTL: the project ID, the page's
+	// permalink, the mock data setting, the predict domain or the block's own settings.
+	$request_args = $args;
+	unset( $request_args['secret'] );
+	$cache_key = 'rekai_qna_ssr_' . $post_id . '_' . md5( $base_url . '?' . wp_json_encode( $request_args ) );
+	$cached    = get_transient( $cache_key );
 	if ( is_array( $cached ) ) {
 		// Cached result, empty on a prior failure or a genuine zero-prediction response.
 		return empty( $cached ) ? null : $cached;
 	}
 
-	$args = build_predict_query_args( $attributes, $post_id );
-	$url  = add_query_arg( $args, get_predict_base_url() . '/predict' );
+	$url = add_query_arg( $args, $base_url );
 
 	$response = wp_remote_get(
 		$url,
@@ -172,22 +173,31 @@ function fetch_qna_predictions( int $post_id, array $attributes ): ?array {
 }
 
 /**
- * Returns the inline stylesheet for server-side rendered Q&A markup, once per request.
+ * Enqueues the stylesheet for server-side rendered Q&A markup.
  *
- * Printed inline (rather than via wp_enqueue_style()) because block rendering happens during
- * the_content(), after wp_head() has already run.
+ * Uses a source-less style handle with inline CSS rather than printing a <style> tag in the
+ * markup: a "once per request" inline tag gets used up by any earlier render whose output is
+ * thrown away (SEO plugins analysing content, excerpt generation, page builders), leaving the
+ * real content unstyled. When this runs after wp_head(), as in classic themes, WordPress prints
+ * the style in the footer instead.
  *
- * @return string The <style> tag on the first call in a request, or an empty string after.
+ * @return void
  */
-function get_qna_ssr_style_tag(): string {
-	static $printed = false;
-	if ( $printed ) {
-		return '';
+function enqueue_qna_ssr_style(): void {
+	if ( ! wp_style_is( 'rekai-qna-ssr', 'registered' ) ) {
+		wp_register_style( 'rekai-qna-ssr', false, array(), REKAI_PLUGIN_VERSION );
+		wp_add_inline_style( 'rekai-qna-ssr', get_qna_ssr_css() );
 	}
-	$printed = true;
+	wp_enqueue_style( 'rekai-qna-ssr' );
+}
 
-	return '<style>' .
-		'.rekai-qna-ssr-list{border-top:1px solid #868e96}' .
+/**
+ * Returns the CSS for server-side rendered Q&A markup.
+ *
+ * @return string The CSS rules.
+ */
+function get_qna_ssr_css(): string {
+	return '.rekai-qna-ssr-list{border-top:1px solid #868e96}' .
 		'.rekai-qna-ssr-item{border-bottom:1px solid #868e96}' .
 		'.rekai-qna-ssr-question{display:flex;align-items:center;justify-content:space-between;' .
 		'gap:1rem;padding:1rem 8px;min-height:60px;cursor:pointer;font-weight:600;list-style:none}' .
@@ -195,8 +205,7 @@ function get_qna_ssr_style_tag(): string {
 		'.rekai-qna-ssr-question::after{content:"+";font-size:1.5rem;line-height:1;flex-shrink:0}' .
 		'.rekai-qna-ssr-item[open] .rekai-qna-ssr-question::after{content:"\2212"}' .
 		'.rekai-qna-ssr-question:hover{background-color:#f1f3f5}' .
-		'.rekai-qna-ssr-answer{padding:.25rem 8px 1rem;margin:.5rem 0 1rem;max-width:700px}' .
-		'</style>';
+		'.rekai-qna-ssr-answer{padding:.25rem 8px 1rem;margin:.5rem 0 1rem;max-width:700px}';
 }
 
 /**
@@ -225,9 +234,13 @@ function get_qna_ssr_json_ld( array $predictions ): string {
 		),
 	);
 
-	// Deliberately not passing JSON_UNESCAPED_SLASHES: keeping "/" escaped as "\/" is what
-	// stops a "</script>" inside a question/answer from breaking out of this script tag.
-	return '<script type="application/ld+json">' . wp_json_encode( $json_ld, JSON_UNESCAPED_UNICODE ) . '</script>';
+	// JSON_HEX_TAG encodes every "<" and ">" as \u003C / \u003E, so no question or answer
+	// text can form "</script>" (closing the tag early) or "<!--" + "<script" (which makes
+	// the HTML parser stop treating "</script>" as the end of the tag, swallowing the rest of
+	// the page). JSON parsers decode them back, so the structured data is unchanged.
+	return '<script type="application/ld+json">' .
+		wp_json_encode( $json_ld, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP ) .
+		'</script>';
 }
 
 /**
@@ -259,13 +272,16 @@ function render_qna_ssr_markup( array $predictions ): string {
 		return '';
 	}
 
-	return get_qna_ssr_style_tag() .
-		'<div class="rekai-qna-ssr-list">' . $items . '</div>' .
+	enqueue_qna_ssr_style();
+
+	return '<div class="rekai-qna-ssr-list">' . $items . '</div>' .
 		get_qna_ssr_json_ld( $predictions );
 }
 
 /**
  * Fetches and renders server-side Q&A HTML for the current page.
+ *
+ * Returns null without fetching when Rek.ai is disabled or not fully configured.
  *
  * @param int   $post_id    The post ID of the page being rendered.
  * @param array $attributes The block/shortcode attributes being rendered.
@@ -276,6 +292,12 @@ function render_qna_ssr_markup( array $predictions ): string {
  *                      rendering).
  */
 function fetch_qna_ssr_html( int $post_id, array $attributes ): ?string {
+	// Same gate as the client-side scripts: with Rek.ai disabled (or not fully configured),
+	// nothing should call the predict API or render Rek.ai content.
+	if ( ! RekaiMain::get_instance()->should_load() ) {
+		return null;
+	}
+
 	$predictions = fetch_qna_predictions( $post_id, $attributes );
 	if ( null === $predictions ) {
 		return null;

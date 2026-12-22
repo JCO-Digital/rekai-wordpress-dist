@@ -12,6 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use Rekai\Singleton;
+use function Rekai\find_embed_code_url;
+use function Rekai\get_rekai_allowed_domains;
+use function Rekai\replace_retired_rekai_domain;
 use function Rekai\render_checkbox_field;
 use function Rekai\render_number_field;
 use function Rekai\render_secret_field;
@@ -39,17 +42,17 @@ class OptionsPage extends Singleton {
 		'rekai_autocomplete_navigate_on_click',
 		'rekai_autocomplete_usecurrentlang',
 		'rekai_test_mode',
+		'rekai_credentials_logged_in_only',
 		'rekai_use_mock_data',
 		'rekai_project_id',
-		'rekai_secret_key',
 		'rekai_qna_render_mode',
 		'rekai_consent_mode',
 	);
 
 	/**
-	 * Initializes the options page.
+	 * Initializes the options page. Use OptionsPage::get_instance().
 	 */
-	public function __construct() {
+	protected function __construct() {
 		add_action( 'admin_menu', array( $this, 'add_page' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_action( 'admin_init', array( $this, 'enqueue_assets' ) );
@@ -81,7 +84,7 @@ class OptionsPage extends Singleton {
 	 * @return void
 	 */
 	final public function updated_option( $option, $old_value, $value ): void {
-		if ( in_array( $option, self::$autoload_options ) && $old_value !== $value ) {
+		if ( in_array( $option, self::$autoload_options, true ) && $old_value !== $value ) {
 			wp_cache_delete( $option, 'options' );
 			wp_cache_delete( 'alloptions', 'options' );
 		}
@@ -186,7 +189,7 @@ class OptionsPage extends Singleton {
 			array(
 				'id'          => 'rekai_embed_code',
 				'value'       => get_option( 'rekai_embed_code', '' ),
-				'placeholder' => __( 'https://static.rekai.se/XXXXXXXX.js', 'rek-ai' ),
+				'placeholder' => __( 'https://static.rekai.eu/XXXXXXXX.js', 'rek-ai' ),
 				'size'        => '40',
 				'help'        => array(
 					__( 'The embed code can be found in your dashboard,', 'rek-ai' ),
@@ -294,7 +297,23 @@ class OptionsPage extends Singleton {
 				'id'          => 'rekai_test_mode',
 				'value'       => get_option( 'rekai_test_mode', '' ),
 				'placeholder' => __( 'Test Mode', 'rek-ai' ),
-				'help'        => __( 'Enables test mode. This will not send any data to Rek.ai.', 'rek-ai' ),
+				'help'        => __( 'Enables test mode. This will not send any data to Rek.ai. Always on outside production (environment types local, development and staging).', 'rek-ai' ),
+			)
+		);
+	}
+
+	/**
+	 * Renders the Send project ID and secret key only to logged-in users field.
+	 *
+	 * @return void
+	 */
+	final public function render_credentials_logged_in_only_field(): void {
+		render_checkbox_field(
+			array(
+				'id'          => 'rekai_credentials_logged_in_only',
+				'value'       => get_option( 'rekai_credentials_logged_in_only', '1' ),
+				'placeholder' => __( 'Send project ID and secret key only to logged-in users', 'rek-ai' ),
+				'help'        => __( 'In test mode, only add the project ID and secret key to pages for logged-in users. Other visitors only get results if this site is in Allowed domains in the Rek.ai dashboard.', 'rek-ai' ),
 			)
 		);
 	}
@@ -406,9 +425,15 @@ class OptionsPage extends Singleton {
 	final public function enqueue_assets(): void {
 		// Nonce verification seems excessive, since this only checks if you need to load the assets.
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( isset( $_GET['page'] ) && 'rekai-settings' == $_GET['page'] ) {
+		if ( isset( $_GET['page'] ) && 'rekai-settings' === $_GET['page'] ) {
 			wp_enqueue_style( 'rekai-admin' );
 			wp_enqueue_script( 'rekai-backend' );
+			// Sites outside production are always in test mode, whatever the setting says.
+			wp_add_inline_script(
+				'rekai-backend',
+				'window.rekaiAdmin = ' . wp_json_encode( array( 'alwaysTestMode' => 'production' !== wp_get_environment_type() ) ) . ';',
+				'before'
+			);
 		}
 	}
 
@@ -424,9 +449,9 @@ class OptionsPage extends Singleton {
 
 		// Make sure active_tab is always a valid value.
 		$allowed_tabs = array( 'general', 'advanced', 'docs' );
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended
-		$tab_index = isset( $_GET['tab'] ) ? array_search( $_GET['tab'], $allowed_tabs ) : 0;
-		$tab       = $allowed_tabs[ $tab_index ] ?? 'general';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks which tab to show.
+		$requested_tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general';
+		$tab           = in_array( $requested_tab, $allowed_tabs, true ) ? $requested_tab : 'general';
 
 		$data = array(
 			'tabs'       => array(
@@ -581,7 +606,7 @@ class OptionsPage extends Singleton {
 			$section,
 			'rekai_autocomplete_nrofhits',
 			__( 'Number of results', 'rek-ai' ),
-			'intval',
+			array( $this, 'sanitize_nrofhits' ),
 			array( $this, 'render_autocomplete_nrofhits_field' ),
 			array(
 				'label_for' => 'rekai_autocomplete_nrofhits',
@@ -616,6 +641,19 @@ class OptionsPage extends Singleton {
 			array( $this, 'render_test_mode_field' ),
 			array(
 				'label_for' => 'rekai_test_mode',
+				'type'      => 'bool',
+			)
+		);
+
+		$this->register_field(
+			$page,
+			$section,
+			'rekai_credentials_logged_in_only',
+			__( 'Send project ID and secret key only to logged-in users', 'rek-ai' ),
+			'boolval',
+			array( $this, 'render_credentials_logged_in_only_field' ),
+			array(
+				'label_for' => 'rekai_credentials_logged_in_only',
 				'type'      => 'bool',
 			)
 		);
@@ -753,22 +791,39 @@ class OptionsPage extends Singleton {
 	 *
 	 * Accepts either:
 	 * - Just the hex code (e.g. '1234abcd')
-	 * - Full URL (e.g. 'https://static.rekai.se/1234abcd.js')
+	 * - A full URL on an allowed Rek.ai domain (e.g. 'https://static.rekai.eu/1234abcd.js'),
+	 *   or text containing one, such as the <script> tag from the Rek.ai dashboard.
 	 *
-	 * Will convert hex codes to full URLs and validate full URLs match expected format.
-	 * Returns empty string if input is invalid.
+	 * Converts hex codes to full URLs, and URLs on the retired rekai.fi domain to rekai.eu. An empty input clears the setting; any other input
+	 * that doesn't match is rejected with a settings error and the saved value is kept.
 	 *
-	 * @param string $input The embed code to sanitize.
-	 * @return string The sanitized embed code URL or empty string if invalid.
+	 * @param mixed $input The embed code to sanitize.
+	 * @return string The sanitized embed code URL, or the previous value if invalid.
 	 */
-	public function sanitize_embed_code( string $input ): string {
-		if ( preg_match( '/^[0-9a-f]{4,}$/', $input, $matches ) ) {
-			return 'https://static.rekai.se/' . $matches[0] . '.js';
+	public function sanitize_embed_code( $input ): string {
+		$input = trim( is_string( $input ) ? $input : '' );
+		if ( '' === $input ) {
+			return '';
 		}
-		if ( preg_match( '/https:\/\/[^\/]+\/[0-9a-f]{4,}\.js/', $input, $matches ) ) {
-			return esc_url( $matches[0] );
+		if ( preg_match( '/^[0-9a-f]{4,}$/i', $input ) ) {
+			return 'https://static.rekai.eu/' . $input . '.js';
 		}
-		return '';
+		$url = find_embed_code_url( replace_retired_rekai_domain( $input ) );
+		if ( null !== $url ) {
+			return $url;
+		}
+
+		add_settings_error(
+			'rekai_embed_code',
+			'rekai_invalid_embed_code',
+			sprintf(
+				/* translators: %s: Comma-separated list of allowed domains. */
+				__( 'The embed code was not saved: it must be a Rek.ai script URL on one of these domains: %s.', 'rek-ai' ),
+				implode( ', ', get_rekai_allowed_domains() )
+			)
+		);
+		$previous = get_option( 'rekai_embed_code', '' );
+		return is_string( $previous ) ? $previous : '';
 	}
 
 	/**
@@ -782,6 +837,16 @@ class OptionsPage extends Singleton {
 			return $input;
 		}
 		return 'disabled';
+	}
+
+	/**
+	 * Sanitizes the number of autocomplete results, keeping it between 1 and 100.
+	 *
+	 * @param mixed $input The number of results to sanitize.
+	 * @return int The sanitized number of results.
+	 */
+	public function sanitize_nrofhits( $input ): int {
+		return min( 100, max( 1, (int) $input ) );
 	}
 
 	/**

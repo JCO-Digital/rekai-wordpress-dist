@@ -154,7 +154,7 @@ return array(
 				)
 			)
 		),
-		'textdomain' => 'rekai',
+		'textdomain' => 'rek-ai',
 		'editorScript' => 'file:./index.js',
 		'editorStyle' => 'file:./index.css',
 		'style' => 'file:./style-index.css',
